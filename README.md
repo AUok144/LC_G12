@@ -18,4 +18,4 @@ Repositório de entrega dos trabalhos práticos da UC Lógica Computacional 26/2
 
 ### TP3
 - [Exercício 1: Exclusão mútua num anel com testemunho](TP3/Ex1)
-- [Exercício 2: Raiz quadrada inteira](TP3/Ex2)
+- [Exercício 2: Raiz quadrada inteira](TP3.2/raiz_quadrada)
