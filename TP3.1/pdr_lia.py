@@ -86,7 +86,7 @@ def _(z3):
     def conj(cubo):
         return z3.And(cubo) if len(cubo) > 1 else (cubo[0] if cubo else z3.BoolVal(True))
 
-    return conj, literais, mbp
+
 
 
 @app.cell
