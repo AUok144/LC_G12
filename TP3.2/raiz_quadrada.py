@@ -112,8 +112,8 @@ def _(mo):
 def _(mo):
     # feito pelo claude, a partir do meu desenho do grafo
     mo.mermaid(
-        """
-    flowchart LR
+    """
+        flowchart LR
         inicio(["inicio<br/>r,s,t := 0,1,1"]) -->|"0 ≤ n #lt; B"| loop(("loop"))
         loop -->|"s ≤ n ∧ s+t+2 #lt; 2^w"| corpo(["corpo<br/>r,t,s := r+1, t+2, s+t+2"])
         corpo -->|"True"| loop
@@ -206,18 +206,6 @@ def _(mo):
 
     A diferença está em onde a transição do local entra: no primeiro sistema, a transição da **origem** é aplicada antes
     da guarda; no segundo, a guarda é avaliada à saída da origem e aplica-se a transição do **destino**.
-
-    ### Extra: sistema dual (para trás)
-
-    Como na parte 3 do capítulo, pode também usar-se o sistema dual $\Sigma^\top$: as incógnitas $\mathit{Mau}_\ell$ são os estados
-    **a partir dos quais se chega a um erro**, e anda-se para trás nos ramos. O complemento $\neg\mathit{Mau}_\ell$ é um modelo
-    do sistema anterior.
-
-    1. $s \le n \land \mathit{ovf} \to \mathit{MauLoop}(n,r,s,t)$
-    2. $s \le n \land \neg\mathit{ovf} \land \mathit{MauCorpo}(n,r,s,t) \to \mathit{MauLoop}(n,r,s,t)$
-    3. $\mathit{MauLoop}(n,\,r+1,\,s+t+2,\,t+2) \to \mathit{MauCorpo}(n,r,s,t)$
-    4. $s > n \land \neg\varphi \to \mathit{MauLoop}(n,r,s,t)$
-    5. $0 \le n < B \land \mathit{MauLoop}(n,0,1,1) \to \mathsf{False}$
 
     ### Codificação em `Int` e em `BitVec`
 
@@ -335,38 +323,18 @@ def _(
     return (sistema_pos,)
 
 
-@app.cell
-def _(And, BoolSort, ForAll, Function, Implies, Not, SolverFor, ambiente):
-    def sistema_dual(w, B, bv=False, com_post=True):
-        """Sistema dual (para trás): Mau_l são os estados a partir dos quais se chega a um erro."""
-        n, r, s, t, S, le, ovf, post, pre = ambiente(w, bv)
-        X = [n, r, s, t]
-        MauLoop  = Function('MauLoop',  S, S, S, S, BoolSort())
-        MauCorpo = Function('MauCorpo', S, S, S, S, BoolSort())
-        sol = SolverFor('HORN')
-        sol.add(ForAll(X, Implies(And(le(s, n), ovf), MauLoop(*X))))  # 1: loop -> error
-        sol.add(ForAll(X, Implies(And(le(s, n), Not(ovf), MauCorpo(*X)), MauLoop(*X)))) # 2: loop -> corpo
-        sol.add(ForAll(X, Implies(MauLoop(n, r + 1, s + t + 2, t + 2), MauCorpo(*X)))) # 3: corpo -> loop
-        if com_post:
-            sol.add(ForAll(X, Implies(And(Not(le(s, n)), Not(post)), MauLoop(*X)))) # 4: loop -> stop, assert falso
-        sol.add(ForAll([n], Implies(And(pre(B), MauLoop(n, 0, 1, 1)), False))) # 5: o início não é mau
-        return sol, [MauLoop, MauCorpo]
-
-    return (sistema_dual,)
-
-
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
     ### Testes
 
-    Cada sistema é corrido em `Int` com $w = 4$ (com e sem a pós-condição, e com $B$ e $B+1$) e em BitVec com $w = 4$ (para $B$ e $B+1$) e com $w = 6$ (para $B$).. Cada caso tem um limite de 30 s: `unknown` quer dizer que o Spacer não respondeu nesse tempo. A célula seguinte demora alguns minutos.
+    Cada sistema é corrido em `Int` com $w = 4$ (com e sem a pós-condição, e com $B$ e $B+1$) e em BitVec com $w = 4$ (para $B$ e $B+1$) e com $w = 6$ (para $B$).. Cada caso tem um limite de 30 s: `unknown` quer dizer que o Spacer não respondeu nesse tempo.
     """)
     return
 
 
 @app.cell
-def _(sistema_dual, sistema_pos, sistema_pre, time):
+def _(sistema_pos, sistema_pre, time):
     def corre(sistema, dominio, w, B, com_post, timeout_ms=30000):
         sol, _ = sistema(w, B, dominio == 'BitVec', com_post)
         sol.set('timeout', timeout_ms)
@@ -384,7 +352,7 @@ def _(sistema_dual, sistema_pos, sistema_pre, time):
     ]
 
     resultados = []
-    for _nome, _sistema in [('pré', sistema_pre), ('pós', sistema_pos), ('dual', sistema_dual)]:
+    for _nome, _sistema in [('pré', sistema_pre), ('pós', sistema_pos)]:
         for _dominio, _w, _B, _cp in CASOS:
             _res, _dt = corre(_sistema, _dominio, _w, _B, _cp)
             resultados.append((_nome, _dominio, _w, _B, _cp, _res, _dt))
@@ -406,27 +374,14 @@ def _(mo):
     mo.md(r"""
     ### Limites encontrados
 
-    Num teste à parte, com uma codificação anterior equivalente (overflow testado depois do incremento), o sistema
-    orientado às pré-condições em `BitVec` com $w = 8$, $B = 225$ não respondeu em 41 minutos, e em `Int` com a
-    pós-condição não respondeu em 16 minutos.
+    Num teste à parte, com uma codificação anterior equivalente (overflow testado depois do incremento), o sistema orientado às pré-condições em `BitVec` com $w = 8$, $B = 225$ não respondeu em 41 minutos, e em `Int` com a pós-condição não respondeu em 16 minutos.
 
     **Conclusões**
 
-    * Em `Int`, os sistemas orientados às pré- e às pós-condições só resolvem sem a pós-condição (`sat` com $B = 9$ e
-      `unsat` com $B = 10$, em menos de 0,2 s). Com ela, aparece $r^2$ (aritmética não linear, que não é decidível) e o
-      Spacer não responde em 30 s: para provar o `assert`, teria de descobrir um invariante não linear, como $s = (r+1)^2$.
-    * O sistema dual resolve em `Int` mesmo com a pós-condição (0,2 s): partindo dos estados maus, não precisa de
-      inventar esse invariante.
-    * Em `BitVec`, a não linearidade deixa de ser problema, porque o solver trabalha bit a bit, mas o custo cresce
-      muito com $w$: os sistemas pré e pós resolvem $w = 4$ em 0,5 s, mas com $w = 6$ esgotam o limite de 30 s
-      (num teste anterior com 120 s, resolveram em cerca de 43 s), e com $w = 8$ não responderam em 41 minutos.
-    * O sistema dual em `BitVec` teve um comportamento irregular: esgotou o limite com $w = 4$, mas resolveu $w = 6$
-      em 1,4 s. O desempenho do Spacer depende das suas heurísticas e não cresce de forma regular com o tamanho do
-      problema. Nesses casos, o Spacer demorou 70 a 80 s a parar, apesar do limite de 30 s.
-    * Em todos os casos que terminaram, os resultados confirmam a alínea 3: `sat` com $B = (2^{w/2}-1)^2$ e
-      `unsat` com $B + 1$.
-    * Com o invariante dado, o Z3 prova as três condições da alínea 3 em `Int` (célula `verifica_invariante`), apesar de
-      serem não lineares: o que o Spacer não conseguia era descobrir esse invariante sozinho.
+    * Em `Int`, os sistemas orientados às pré- e às pós-condições só resolvem sem a pós-condição (`sat` com $B = 9$ e `unsat` com $B = 10$, em menos de 0,2 s). Com ela, aparece $r^2$ (aritmética não linear, que não é decidível) e o Spacer não responde em 30 s: para provar o `assert`, teria de descobrir um invariante não linear, como $s = (r+1)^2$.
+    * Em `BitVec`, a não linearidade deixa de ser problema, porque o solver trabalha bit a bit, mas o custo cresce muito com $w$: os dois sistemas resolvem $w = 4$ em 0,5 s, mas com $w = 6$ esgotam o limite de 30 s (no teste anterior, com um limite de 120 s, o sistema pré resolveu em cerca de 43 s), e com $w = 8$ não houve resposta em 41 minutos. `BitVec` só é praticável para $w$ pequeno.
+    * Em todos os casos que terminaram, os resultados confirmam a alínea 3: `sat` com $B = (2^{w/2}-1)^2$ e `unsat` com $B + 1$.
+    * Com o invariante dado, o Z3 prova as três condições da alínea 3 em `Int` (célula `verifica_invariante`), apesar de serem não lineares: o que o Spacer não conseguia era descobrir esse invariante sozinho.
     """)
     return
 
@@ -591,7 +546,7 @@ def _(mo):
     * **Terminação (alínea 4):** a escolha da ranking function e as regras em CHCs foram feitas por mim, com
       a revisão do Claude; o texto foi proposto pelo Claude.
     * **Organização final** do notebook feita pelo Claude.
-    * Numa primeira versão, os dois sistemas de CHCs seguiam outra interpretação (um sistema para a frente e outro para trás). Ao rever as notas do capítulo 4 (partes 2 e 3), verifiquei que o modelo das aulas coloca as transições nos locais e define os dois sistemas com as incógnitas $P_\ell$ e $Q_\ell$. O trabalho foi adaptado a esse modelo com a ajuda do Claude, e a versão anterior do sistema para trás foi mantida como sistema dual.
+    * Numa primeira versão, os dois sistemas de CHCs seguiam outra interpretação (um sistema para a frente e outro para trás). Ao rever as notas do capítulo 4 (partes 2 e 3), verifiquei que o modelo das aulas coloca as transições nos locais e define os dois sistemas com as incógnitas $P_\ell$ e $Q_\ell$. O trabalho foi adaptado a esse modelo com a ajuda do Claude.
 
     Conversa: [https://claude.ai/share/02da7638-a8a8-437d-8fd3-5d36f9067f0c](https://claude.ai/share/02da7638-a8a8-437d-8fd3-5d36f9067f0c)
     """)
