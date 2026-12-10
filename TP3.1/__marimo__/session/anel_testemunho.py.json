@@ -1,0 +1,566 @@
+{
+  "version": "1",
+  "metadata": {
+    "marimo_version": "0.25.1",
+    "script_metadata_hash": "aa99b824926f8ba09bc529ece311fae1"
+  },
+  "cells": [
+    {
+      "id": "setup",
+      "code_hash": "e2184e381fc8c06b1bb42647ca213e2b",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Hbol",
+      "code_hash": "1af609302f83ccd16171dcfd76e3a427",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h1 id=\"trabalho-pratico-3\">Trabalho Pr\u00e1tico 3</h1>\n<h2 id=\"exercicio-1-exclusao-mutua-num-anel-com-testemunho\">Exerc\u00edcio 1 \u2014 Exclus\u00e3o m\u00fatua num anel com testemunho</h2>\n<span class=\"paragraph\">Neste exerc\u00edcio pretende-se verificar a seguran\u00e7a de um sistema constitu\u00eddo por <marimo-tex class=\"arithmatex\">||(N||)</marimo-tex> processos organizados em anel, cujo acesso \u00e0 sec\u00e7\u00e3o cr\u00edtica \u00e9 controlado pela posse de um testemunho.</span>\n<span class=\"paragraph\">O objetivo \u00e9 garantir que nunca existem dois processos simultaneamente na sec\u00e7\u00e3o cr\u00edtica, utilizando diferentes t\u00e9cnicas de verifica\u00e7\u00e3o formal.</span>\n<span class=\"paragraph\">Para tal, ser\u00e1 constru\u00eddo um SFOTS proposicional em Z3, sobre o qual ser\u00e3o aplicados os algoritmos de verifica\u00e7\u00e3o estudados.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "MJUe",
+      "code_hash": "ed0c1d2207e223a888c769f3428e1509",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"alinea-1-construcao-do-sfots\">Al\u00ednea 1 \u2014 Constru\u00e7\u00e3o do SFOTS</h2>\n<span class=\"paragraph\">Nesta al\u00ednea pretende-se construir um SFOTS proposicional que represente o comportamento de <marimo-tex class=\"arithmatex\">||(N||)</marimo-tex> processos organizados em anel.</span>\n<span class=\"paragraph\">A implementa\u00e7\u00e3o encontra-se no ficheiro <code>sfots.py</code>.</span>\n<h3 id=\"variaveis-de-estado\">Vari\u00e1veis de estado</h3>\n<span class=\"paragraph\">Cada processo <marimo-tex class=\"arithmatex\">||(i||)</marimo-tex> possui tr\u00eas vari\u00e1veis booleanas:</span>\n<ul>\n<li><marimo-tex class=\"arithmatex\">||(w_i||)</marimo-tex>: indica se o processo est\u00e1 \u00e0 espera;</li>\n<li><marimo-tex class=\"arithmatex\">||(c_i||)</marimo-tex>: indica se o processo est\u00e1 na sec\u00e7\u00e3o cr\u00edtica;</li>\n<li><marimo-tex class=\"arithmatex\">||(t_i||)</marimo-tex>: indica se o processo possui o testemunho.</li>\n</ul>\n<span class=\"paragraph\">A fun\u00e7\u00e3o <code>declare(k, n)</code> organiza estas vari\u00e1veis num dicion\u00e1rio constitu\u00eddo por tr\u00eas listas. Assim, cada estado \u00e9 representado por <marimo-tex class=\"arithmatex\">||(3N||)</marimo-tex> vari\u00e1veis booleanas.</span>\n<h3 id=\"estado-inicial\">Estado inicial</h3>\n<span class=\"paragraph\">Inicialmente, todos os processos est\u00e3o inativos e apenas o processo 0 possui o testemunho.</span>\n<span class=\"paragraph\">A condi\u00e7\u00e3o inicial \u00e9 implementada na fun\u00e7\u00e3o <code>init</code>:</span>\n<marimo-tex class=\"arithmatex\">||[\nI(s)=t_0\\land\n\\bigwedge_{i=0}^{N-1}(\\neg w_i\\land\\neg c_i)\n\\land\\bigwedge_{i=1}^{N-1}\\neg t_i\n||]</marimo-tex><h3 id=\"relacao-de-transicao\">Rela\u00e7\u00e3o de transi\u00e7\u00e3o</h3>\n<span class=\"paragraph\">Foram implementadas as quatro a\u00e7\u00f5es definidas no enunciado:</span>\n<table>\n<thead>\n<tr>\n<th>Transi\u00e7\u00e3o</th>\n<th>Condi\u00e7\u00e3o necess\u00e1ria</th>\n<th>Altera\u00e7\u00f5es</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>pedir</code></td>\n<td>Processo inativo</td>\n<td>Passa a estar \u00e0 espera.</td>\n</tr>\n<tr>\n<td><code>entrar</code></td>\n<td>Processo \u00e0 espera e com testemunho</td>\n<td>Entra na sec\u00e7\u00e3o cr\u00edtica.</td>\n</tr>\n<tr>\n<td><code>sair</code></td>\n<td>Processo na sec\u00e7\u00e3o cr\u00edtica</td>\n<td>Passa a inativo e entrega o testemunho ao pr\u00f3ximo processo.</td>\n</tr>\n<tr>\n<td><code>passar</code></td>\n<td>Processo inativo com testemunho</td>\n<td>Entrega o testemunho ao pr\u00f3ximo processo.</td>\n</tr>\n</tbody>\n</table>\n<span class=\"paragraph\">O processo seguinte \u00e9 determinado por <marimo-tex class=\"arithmatex\">||(j=(i+1)\\bmod N||)</marimo-tex>.</span>\n<span class=\"paragraph\">A fun\u00e7\u00e3o auxiliar <code>atualiza</code> permite alterar apenas as vari\u00e1veis afetadas por cada a\u00e7\u00e3o, mantendo as restantes inalteradas.</span>\n<span class=\"paragraph\">A fun\u00e7\u00e3o <code>transicoes</code> re\u00fane todas as a\u00e7\u00f5es poss\u00edveis, enquanto <code>trans</code> constr\u00f3i a rela\u00e7\u00e3o de transi\u00e7\u00e3o atrav\u00e9s da sua disjun\u00e7\u00e3o.</span>\n<marimo-tex class=\"arithmatex\">||[\nT(s,s')=\\bigvee_{i=0}^{N-1}\n(pedir_i\\lor entrar_i\\lor sair_i\\lor passar_i)\n||]</marimo-tex><h3 id=\"propriedade-de-seguranca\">Propriedade de seguran\u00e7a</h3>\n<span class=\"paragraph\">Um estado de erro corresponde \u00e0 exist\u00eancia de dois processos simultaneamente na sec\u00e7\u00e3o cr\u00edtica:</span>\n<marimo-tex class=\"arithmatex\">||[\nE(s)=\\bigvee_{i&lt;j}(c_i\\land c_j)\n||]</marimo-tex><span class=\"paragraph\">A propriedade de seguran\u00e7a corresponde \u00e0 nega\u00e7\u00e3o desta condi\u00e7\u00e3o:</span>\n<marimo-tex class=\"arithmatex\">||[\nP(s)=\\neg E(s)\n||]</marimo-tex><span class=\"paragraph\">Estas condi\u00e7\u00f5es s\u00e3o implementadas nas fun\u00e7\u00f5es <code>erro</code> e <code>seguranca</code>, respetivamente.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "vblA",
+      "code_hash": "654b677ec9b5db50d77a8ab58c318887",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h3 id=\"testes\">Testes</h3>\n<span class=\"paragraph\">Para verificar o funcionamento do SFOTS, considera-se um sistema com tr\u00eas processos.</span>\n<span class=\"paragraph\">Inicialmente, constr\u00f3i-se um tra\u00e7o que executa as quatro a\u00e7\u00f5es do sistema:</span>\n<span class=\"paragraph\"><code>pedir(0) \u2192 entrar(0) \u2192 sair(0) \u2192 passar(1)</code></span>\n<span class=\"paragraph\">Este teste permite observar o estado inicial, as altera\u00e7\u00f5es das vari\u00e1veis e a circula\u00e7\u00e3o do testemunho entre os processos.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "bkHC",
+      "code_hash": "ba7fa35bc00e667f90824a7a1ddfa2d4",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": [
+        {
+          "type": "stream",
+          "name": "stdout",
+          "text": "Resultado: sat\n\nEstado 0:\nP0: w=False, c=False, t=True\nP1: w=False, c=False, t=False\nP2: w=False, c=False, t=False\nSeguro: True\n\n--- pedir(0) --->\n\nEstado 1:\nP0: w=True, c=False, t=True\nP1: w=False, c=False, t=False\nP2: w=False, c=False, t=False\nSeguro: True\n\n--- entrar(0) --->\n\nEstado 2:\nP0: w=False, c=True, t=True\nP1: w=False, c=False, t=False\nP2: w=False, c=False, t=False\nSeguro: True\n\n--- sair(0) --->\n\nEstado 3:\nP0: w=False, c=False, t=False\nP1: w=False, c=False, t=True\nP2: w=False, c=False, t=False\nSeguro: True\n\n--- passar(1) --->\n\nEstado 4:\nP0: w=False, c=False, t=False\nP1: w=False, c=False, t=False\nP2: w=False, c=False, t=True\nSeguro: True\n",
+          "mimetype": "text/plain"
+        }
+      ]
+    },
+    {
+      "id": "lEQa",
+      "code_hash": "a482ce025317f64f6aea3a9327a6b6a7",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\">De seguida, verifica-se se o modelo impede a execu\u00e7\u00e3o de a\u00e7\u00f5es quando as respetivas condi\u00e7\u00f5es n\u00e3o s\u00e3o satisfeitas. Verifica-se tamb\u00e9m se o estado inicial respeita a propriedade de seguran\u00e7a.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "PKri",
+      "code_hash": "6bf6692c470d622ded73da485b06b409",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": [
+        {
+          "type": "stream",
+          "name": "stdout",
+          "text": "Estado inicial de erro : unsat\nEntrar sem estar \u00e0 espera : unsat\nEntrar sem testemunho : unsat\nPassar sem testemunho : unsat\n",
+          "mimetype": "text/plain"
+        }
+      ]
+    },
+    {
+      "id": "Xref",
+      "code_hash": "7abe1ed09681306c3d75ec63f92dee2d",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h3 id=\"analise-dos-resultados\">An\u00e1lise dos resultados</h3>\n<span class=\"paragraph\">No primeiro teste, obteve-se <code>sat</code>, confirmando que a sequ\u00eancia de transi\u00e7\u00f5es definida \u00e9 poss\u00edvel.</span>\n<span class=\"paragraph\">Observa-se que o processo 0 come\u00e7a por pedir acesso \u00e0 sec\u00e7\u00e3o cr\u00edtica, entra e, posteriormente, sai, entregando o testemunho ao processo 1. Este entrega-o ao processo 2 atrav\u00e9s da transi\u00e7\u00e3o <code>passar</code>.</span>\n<span class=\"paragraph\">Em todos os estados do tra\u00e7o existe apenas um testemunho e a propriedade de seguran\u00e7a \u00e9 respeitada, como indica o resultado <code>Seguro: True</code>.</span>\n<span class=\"paragraph\">No segundo teste, todas as verifica\u00e7\u00f5es devolveram <code>unsat</code>, confirmando que o estado inicial \u00e9 seguro e que n\u00e3o \u00e9 poss\u00edvel executar as a\u00e7\u00f5es consideradas sem satisfazer as respetivas condi\u00e7\u00f5es.</span>\n<h3 id=\"conclusao\">Conclus\u00e3o</h3>\n<span class=\"paragraph\">Os resultados confirmam que o SFOTS apresenta o comportamento esperado nas situa\u00e7\u00f5es testadas. No entanto, estes testes n\u00e3o s\u00e3o suficientes para demonstrar a seguran\u00e7a do sistema para todas as execu\u00e7\u00f5es poss\u00edveis.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "SFPL",
+      "code_hash": "dbd094a8caaaaf90865b13a902f5dc18",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"alinea-2-verificacao-atraves-de-k-inducao\">Al\u00ednea 2 \u2014 Verifica\u00e7\u00e3o atrav\u00e9s de k-indu\u00e7\u00e3o</h2>\n<span class=\"paragraph\">Nesta al\u00ednea pretende-se demonstrar que a t\u00e9cnica de k-indu\u00e7\u00e3o utilizada no TP2 falha para valores pequenos de <marimo-tex class=\"arithmatex\">||(k||)</marimo-tex>, mesmo considerando tra\u00e7os simples.</span>\n<span class=\"paragraph\">Para tal, adaptou-se a fun\u00e7\u00e3o <code>kinduction</code> do trabalho anterior, substituindo a utiliza\u00e7\u00e3o do PySMT pela utiliza\u00e7\u00e3o direta do Z3.</span>\n<h3 id=\"caso-base\">Caso base</h3>\n<span class=\"paragraph\">O caso base procura um estado de erro acess\u00edvel a partir do estado inicial em menos de <marimo-tex class=\"arithmatex\">||(k||)</marimo-tex> transi\u00e7\u00f5es.</span>\n<span class=\"paragraph\">Para cada <marimo-tex class=\"arithmatex\">||(j\\in\\{0,\\ldots,k-1\\}||)</marimo-tex>, verifica-se a satisfabilidade da f\u00f3rmula:</span>\n<marimo-tex class=\"arithmatex\">||[\nI(s_0)\\land\n\\bigwedge_{i=0}^{j-1}T(s_i,s_{i+1})\n\\land E(s_j)\n||]</marimo-tex><span class=\"paragraph\">Se todas as verifica\u00e7\u00f5es devolverem <code>unsat</code>, n\u00e3o existe um erro acess\u00edvel dentro do limite considerado.</span>\n<h3 id=\"passo-indutivo\">Passo indutivo</h3>\n<span class=\"paragraph\">No passo indutivo assume-se que os primeiros <marimo-tex class=\"arithmatex\">||(k||)</marimo-tex> estados satisfazem a propriedade de seguran\u00e7a e procura-se uma viola\u00e7\u00e3o no estado seguinte.</span>\n<marimo-tex class=\"arithmatex\">||[\n\\bigwedge_{i=0}^{k-1}P(s_i)\n\\land\n\\bigwedge_{i=0}^{k-1}T(s_i,s_{i+1})\n\\land E(s_k)\n||]</marimo-tex><span class=\"paragraph\">Ao contr\u00e1rio do caso base, n\u00e3o \u00e9 imposta a condi\u00e7\u00e3o inicial no primeiro estado.</span>\n<h3 id=\"tracos-simples\">Tra\u00e7os simples</h3>\n<span class=\"paragraph\">Um tra\u00e7o simples \u00e9 um tra\u00e7o em que n\u00e3o existem estados repetidos.</span>\n<span class=\"paragraph\">Para garantir esta condi\u00e7\u00e3o, foi implementada a fun\u00e7\u00e3o <code>diferentes</code>, que verifica se pelo menos uma vari\u00e1vel possui valores diferentes entre dois estados.</span>\n<span class=\"paragraph\">Quando o argumento <code>simples</code> \u00e9 verdadeiro, acrescenta-se ao passo indutivo a restri\u00e7\u00e3o:</span>\n<marimo-tex class=\"arithmatex\">||[\n\\bigwedge_{0\\leq i&lt;j\\leq k}s_i\\neq s_j\n||]</marimo-tex><span class=\"paragraph\">A implementa\u00e7\u00e3o encontra-se no ficheiro <code>kinduction.py</code>.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "BYtC",
+      "code_hash": "a61137d05ec8a8e16cd6a71fb5ed7bea",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h3 id=\"testes\">Testes</h3>\n<span class=\"paragraph\">Para analisar o comportamento da k-indu\u00e7\u00e3o, consideram-se sistemas com <marimo-tex class=\"arithmatex\">||(N\\in\\{2,3,4\\}||)</marimo-tex> processos e valores de <marimo-tex class=\"arithmatex\">||(k||)</marimo-tex> entre 1 e 5.</span>\n<span class=\"paragraph\">Comparam-se os resultados obtidos com e sem a restri\u00e7\u00e3o de tra\u00e7os simples.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "RGSE",
+      "code_hash": "70743575a5c584f69e8f88113f0a5bf0",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><table>\n<thead>\n<tr>\n<th>N</th>\n<th>k</th>\n<th>Caso base</th>\n<th>Passo indutivo</th>\n<th>Tra\u00e7os simples</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>2</td>\n<td>1</td>\n<td>unsat</td>\n<td>sat</td>\n<td>sat</td>\n</tr>\n<tr>\n<td>2</td>\n<td>2</td>\n<td>unsat</td>\n<td>sat</td>\n<td>sat</td>\n</tr>\n<tr>\n<td>2</td>\n<td>3</td>\n<td>unsat</td>\n<td>sat</td>\n<td>sat</td>\n</tr>\n<tr>\n<td>2</td>\n<td>4</td>\n<td>unsat</td>\n<td>sat</td>\n<td>sat</td>\n</tr>\n<tr>\n<td>2</td>\n<td>5</td>\n<td>unsat</td>\n<td>unsat</td>\n<td>unsat</td>\n</tr>\n<tr>\n<td>3</td>\n<td>1</td>\n<td>unsat</td>\n<td>sat</td>\n<td>sat</td>\n</tr>\n<tr>\n<td>3</td>\n<td>2</td>\n<td>unsat</td>\n<td>sat</td>\n<td>sat</td>\n</tr>\n<tr>\n<td>3</td>\n<td>3</td>\n<td>unsat</td>\n<td>sat</td>\n<td>sat</td>\n</tr>\n<tr>\n<td>3</td>\n<td>4</td>\n<td>unsat</td>\n<td>sat</td>\n<td>sat</td>\n</tr>\n<tr>\n<td>3</td>\n<td>5</td>\n<td>unsat</td>\n<td>sat</td>\n<td>sat</td>\n</tr>\n<tr>\n<td>4</td>\n<td>1</td>\n<td>unsat</td>\n<td>sat</td>\n<td>sat</td>\n</tr>\n<tr>\n<td>4</td>\n<td>2</td>\n<td>unsat</td>\n<td>sat</td>\n<td>sat</td>\n</tr>\n<tr>\n<td>4</td>\n<td>3</td>\n<td>unsat</td>\n<td>sat</td>\n<td>sat</td>\n</tr>\n<tr>\n<td>4</td>\n<td>4</td>\n<td>unsat</td>\n<td>sat</td>\n<td>sat</td>\n</tr>\n<tr>\n<td>4</td>\n<td>5</td>\n<td>unsat</td>\n<td>sat</td>\n<td>sat</td>\n</tr>\n</tbody>\n</table></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Kclp",
+      "code_hash": "6065e01353cc15bd8454727d541573f4",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\">Para compreender a falha do passo indutivo, apresenta-se um contraexemplo obtido para <marimo-tex class=\"arithmatex\">||(N=2||)</marimo-tex> e <marimo-tex class=\"arithmatex\">||(k=1||)</marimo-tex>, considerando apenas tra\u00e7os simples.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "emfo",
+      "code_hash": "c9903f33761839d41b3a9e1569239907",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": [
+        {
+          "type": "stream",
+          "name": "stdout",
+          "text": "Caso base: unsat\nPasso indutivo: sat\n\nEstado 0:\nP0: w=True, c=True, t=True\nP1: w=True, c=False, t=True\nSeguro: True\n\n--- entrar(1) --->\n\nEstado 1:\nP0: w=True, c=True, t=True\nP1: w=False, c=True, t=True\nSeguro: False\n",
+          "mimetype": "text/plain"
+        }
+      ]
+    },
+    {
+      "id": "Hstk",
+      "code_hash": "9d5906f616b957f6b14e2da58c3cf96d",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h3 id=\"analise-dos-resultados\">An\u00e1lise dos resultados</h3>\n<span class=\"paragraph\">Para todos os valores de <marimo-tex class=\"arithmatex\">||(N||)</marimo-tex> e <marimo-tex class=\"arithmatex\">||(k||)</marimo-tex> considerados,\no caso base devolveu <code>unsat</code>, indicando que n\u00e3o\nforam encontrados erros acess\u00edveis dentro dos\nlimites considerados.</span>\n<span class=\"paragraph\">O passo indutivo devolveu <code>sat</code> na maioria dos casos, tanto com como sem a restri\u00e7\u00e3o de tra\u00e7os simples.</span>\n<span class=\"paragraph\">Para <marimo-tex class=\"arithmatex\">||(N=2||)</marimo-tex> e <marimo-tex class=\"arithmatex\">||(k=5||)</marimo-tex>, tanto o caso base como o passo indutivo devolveram <code>unsat</code>, permitindo demonstrar a seguran\u00e7a do sistema para dois processos.</span>\n<h3 id=\"inacessibilidade-do-contraexemplo\">Inacessibilidade do contraexemplo</h3>\n<span class=\"paragraph\">No sistema original s\u00e3o preservadas as seguintes propriedades:</span>\n<ul>\n<li>Existe exatamente um testemunho;</li>\n<li>Um processo na sec\u00e7\u00e3o cr\u00edtica possui necessariamente o testemunho;</li>\n<li>Um processo n\u00e3o pode estar simultaneamente \u00e0 espera e na sec\u00e7\u00e3o cr\u00edtica.</li>\n</ul>\n<span class=\"paragraph\">O primeiro estado do contraexemplo n\u00e3o est\u00e1 sujeito \u00e0 condi\u00e7\u00e3o inicial do SFOTS. Assim, pode satisfazer a propriedade de seguran\u00e7a sem respeitar todas estas condi\u00e7\u00f5es.</span>\n<span class=\"paragraph\">A viola\u00e7\u00e3o destas condi\u00e7\u00f5es permite justificar por que motivo o contraexemplo obtido n\u00e3o \u00e9 acess\u00edvel a partir do estado inicial.</span>\n<h3 id=\"conclusao\">Conclus\u00e3o</h3>\n<span class=\"paragraph\">Os resultados demonstram que a k-indu\u00e7\u00e3o pode falhar para valores pequenos de <marimo-tex class=\"arithmatex\">||(k||)</marimo-tex>, mesmo quando s\u00e3o considerados apenas tra\u00e7os simples.</span>\n<span class=\"paragraph\">Esta falha n\u00e3o significa que o sistema seja inseguro, mas que a propriedade utilizada no passo indutivo n\u00e3o \u00e9 suficientemente forte para excluir determinados estados inacess\u00edveis.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "nWHF",
+      "code_hash": "3e45a6054743eecbef26f356c249da25",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"alinea-3-verificacao-da-seguranca-com-pdr-e-interpolantes\">Al\u00ednea 3 \u2014 Verifica\u00e7\u00e3o da seguran\u00e7a com PDR e interpolantes</h2>\n<span class=\"paragraph\">Nesta al\u00ednea pretende-se demonstrar a seguran\u00e7a do sistema atrav\u00e9s de dois algoritmos capazes de encontrar automaticamente invariantes indutivos: o PDR e o algoritmo de interpolantes e invariantes.</span>\n<h3 id=\"pdr-property-directed-reachability\">PDR \u2014 Property Directed Reachability</h3>\n<span class=\"paragraph\">O PDR procura bloquear estados que podem conduzir a um estado de erro, construindo sucessivamente conjuntos de restri\u00e7\u00f5es, denominados frames.</span>\n<span class=\"paragraph\">Quando dois frames consecutivos s\u00e3o iguais, \u00e9 atingido um ponto fixo que permite obter um invariante indutivo.</span>\n<span class=\"paragraph\">Foi reutilizada a implementa\u00e7\u00e3o disponibilizada pelo docente no ficheiro <code>pdr_lia.py</code>, adaptando as vari\u00e1veis inteiras da classe <code>CFA</code> para vari\u00e1veis booleanas.</span>\n<span class=\"paragraph\">Atrav\u00e9s da fun\u00e7\u00e3o <code>cria_cfa</code>, o SFOTS foi representado por tr\u00eas localiza\u00e7\u00f5es:</span>\n<table>\n<thead>\n<tr>\n<th>Ramo</th>\n<th>Comportamento</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>system \u2192 anel</code></td>\n<td>Inicializa\u00e7\u00e3o do sistema.</td>\n</tr>\n<tr>\n<td><code>anel \u2192 anel</code></td>\n<td>Execu\u00e7\u00e3o das transi\u00e7\u00f5es do SFOTS.</td>\n</tr>\n<tr>\n<td><code>anel \u2192 error</code></td>\n<td>Dete\u00e7\u00e3o de um estado de erro.</td>\n</tr>\n</tbody>\n</table>\n<span class=\"paragraph\">Manteve-se ativa a generaliza\u00e7\u00e3o dos lemas e desativou-se a proje\u00e7\u00e3o baseada em modelos, uma vez que o sistema \u00e9 proposicional.</span>\n<span class=\"paragraph\">Caso seja demonstrada a seguran\u00e7a do sistema, a fun\u00e7\u00e3o <code>verifica_pdr</code> devolve o invariante associado \u00e0 localiza\u00e7\u00e3o <code>anel</code>.</span>\n<span class=\"paragraph\">A implementa\u00e7\u00e3o encontra-se no ficheiro <code>pdr_anel.py</code>.</span>\n<h3 id=\"interpolantes-e-invariantes\">Interpolantes e invariantes</h3>\n<span class=\"paragraph\">Foi seguido o algoritmo apresentado na primeira parte do cap\u00edtulo 4 dos apontamentos da unidade curricular.</span>\n<span class=\"paragraph\">Consideram-se duas f\u00f3rmulas:</span>\n<ul>\n<li><marimo-tex class=\"arithmatex\">||(R_n||)</marimo-tex>: representa as execu\u00e7\u00f5es de comprimento <marimo-tex class=\"arithmatex\">||(n||)</marimo-tex> a partir do estado inicial;</li>\n<li><marimo-tex class=\"arithmatex\">||(U_m||)</marimo-tex>: representa as execu\u00e7\u00f5es de comprimento <marimo-tex class=\"arithmatex\">||(m||)</marimo-tex> que conduzem a um estado de erro.</li>\n</ul>\n<span class=\"paragraph\">Inicialmente, considera-se <marimo-tex class=\"arithmatex\">||(n=m=0||)</marimo-tex>, <marimo-tex class=\"arithmatex\">||(R_0=I||)</marimo-tex> e <marimo-tex class=\"arithmatex\">||(U_0=E||)</marimo-tex>.</span>\n<span class=\"paragraph\">Em cada itera\u00e7\u00e3o, verifica-se a satisfabilidade da f\u00f3rmula:</span>\n<marimo-tex class=\"arithmatex\">||[\nQ_{n,m}=R_n\\land(X_n=Y_m)\\land U_m\n||]</marimo-tex><span class=\"paragraph\">Se esta f\u00f3rmula for satisfaz\u00edvel, existe uma execu\u00e7\u00e3o que conduz a um estado de erro.</span>\n<span class=\"paragraph\">Caso contr\u00e1rio, calcula-se um interpolante <marimo-tex class=\"arithmatex\">||(C||)</marimo-tex> que permite separar as duas f\u00f3rmulas.</span>\n<span class=\"paragraph\">O interpolante \u00e9 calculado atrav\u00e9s da fun\u00e7\u00e3o <code>itp_spacer</code>, utilizando CHCs e considerando apenas as vari\u00e1veis comuns \u00e0s duas f\u00f3rmulas.</span>\n<span class=\"paragraph\">De seguida, verifica-se se o interpolante \u00e9 preservado pela rela\u00e7\u00e3o de transi\u00e7\u00e3o.</span>\n<span class=\"paragraph\">Caso n\u00e3o seja, a fun\u00e7\u00e3o <code>majorante</code> procura alargar o interpolante at\u00e9 obter uma f\u00f3rmula indutiva.</span>\n<span class=\"paragraph\">Se n\u00e3o for encontrado um majorante indutivo, aumenta-se alternadamente <marimo-tex class=\"arithmatex\">||(n||)</marimo-tex> ou <marimo-tex class=\"arithmatex\">||(m||)</marimo-tex> e repete-se o procedimento.</span>\n<span class=\"paragraph\">A implementa\u00e7\u00e3o encontra-se no ficheiro <code>interpolantes.py</code>.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "iLit",
+      "code_hash": "e1ccd83fc803055be8d93ab0282ec46a",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h3 id=\"verificacao-independente\">Verifica\u00e7\u00e3o independente</h3>\n<span class=\"paragraph\">Para confirmar a validade do invariante obtido pelo PDR, utiliza-se a fun\u00e7\u00e3o <code>verifica_invariante</code>, implementada no ficheiro <code>invariantes.py</code>.</span>\n<span class=\"paragraph\">S\u00e3o verificadas tr\u00eas condi\u00e7\u00f5es:</span>\n<table>\n<thead>\n<tr>\n<th>Condi\u00e7\u00e3o</th>\n<th>Significado</th>\n<th>F\u00f3rmula submetida ao solver</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Inicializa\u00e7\u00e3o</td>\n<td>O invariante \u00e9 verdadeiro no estado inicial.</td>\n<td><marimo-tex class=\"arithmatex\">||(I(s)\\land\\neg Inv(s)||)</marimo-tex></td>\n</tr>\n<tr>\n<td>Preserva\u00e7\u00e3o</td>\n<td>O invariante mant\u00e9m-se verdadeiro ap\u00f3s qualquer transi\u00e7\u00e3o.</td>\n<td><marimo-tex class=\"arithmatex\">||(Inv(s)\\land T(s,p)\\land\\neg Inv(p)||)</marimo-tex></td>\n</tr>\n<tr>\n<td>Seguran\u00e7a</td>\n<td>O invariante exclui os estados de erro.</td>\n<td><marimo-tex class=\"arithmatex\">||(Inv(s)\\land E(s)||)</marimo-tex></td>\n</tr>\n</tbody>\n</table>\n<span class=\"paragraph\">Se todas as verifica\u00e7\u00f5es devolverem <code>unsat</code>, o invariante constitui uma prova de seguran\u00e7a.</span>\n<span class=\"paragraph\">No algoritmo de interpolantes e invariantes, utiliza-se tamb\u00e9m a fun\u00e7\u00e3o <code>verifica_certificado</code>, que verifica:</span>\n<ul>\n<li>Se a f\u00f3rmula obtida \u00e9 preservada pelas transi\u00e7\u00f5es;</li>\n<li>Se cont\u00e9m os estados finais das execu\u00e7\u00f5es representadas por <marimo-tex class=\"arithmatex\">||(R_n||)</marimo-tex>;</li>\n<li>Se n\u00e3o cont\u00e9m estados a partir dos quais se pode atingir um erro em <marimo-tex class=\"arithmatex\">||(m||)</marimo-tex> transi\u00e7\u00f5es;</li>\n<li>Se n\u00e3o existem tra\u00e7os de erro de comprimento inferior a <marimo-tex class=\"arithmatex\">||(n+m||)</marimo-tex>.</li>\n</ul>\n<span class=\"paragraph\">Estas condi\u00e7\u00f5es permitem validar a prova de seguran\u00e7a obtida pelo algoritmo.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "ZHCJ",
+      "code_hash": "1561dda6089f176c3fe2f42056aadbe8",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h3 id=\"testes\">Testes</h3>\n<h4 id=\"teste-1-calculo-de-um-interpolante\">Teste 1 \u2014 C\u00e1lculo de um interpolante</h4>\n<span class=\"paragraph\">Para validar o c\u00e1lculo de interpolantes atrav\u00e9s de CHCs, consideram-se duas f\u00f3rmulas incompat\u00edveis:</span>\n<marimo-tex class=\"arithmatex\">||[\nA=a\\land b\n||]</marimo-tex><marimo-tex class=\"arithmatex\">||[\nB=\\neg b\\land c\n||]</marimo-tex><span class=\"paragraph\">Como <marimo-tex class=\"arithmatex\">||(b||)</marimo-tex> \u00e9 a \u00fanica vari\u00e1vel comum \u00e0s duas f\u00f3rmulas, espera-se obter um interpolante equivalente a <marimo-tex class=\"arithmatex\">||(b||)</marimo-tex>.</span>\n<span class=\"paragraph\">Para verificar a sua validade, confirma-se que <marimo-tex class=\"arithmatex\">||(A||)</marimo-tex> implica o interpolante e que este \u00e9 incompat\u00edvel com <marimo-tex class=\"arithmatex\">||(B||)</marimo-tex>.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "ROlb",
+      "code_hash": "7aa77e08ac403e74b00c688d7a6ca460",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": [
+        {
+          "type": "stream",
+          "name": "stdout",
+          "text": "Interpolante: b\nA implica C: unsat\nC e B: unsat\nC equivale a b: unsat\n",
+          "mimetype": "text/plain"
+        }
+      ]
+    },
+    {
+      "id": "qnkX",
+      "code_hash": "780e7fcc69482a36bbf1ae2c3c1440cd",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h4 id=\"teste-2-verificacao-com-pdr\">Teste 2 \u2014 Verifica\u00e7\u00e3o com PDR</h4>\n<span class=\"paragraph\">Considera-se um sistema com dois processos e executa-se o PDR para obter um invariante indutivo.</span>\n<span class=\"paragraph\">O invariante encontrado \u00e9 posteriormente submetido \u00e0 verifica\u00e7\u00e3o independente.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "TqIu",
+      "code_hash": "de65cc0f2ad4ad53ec7c185a10eef22c",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": [
+        {
+          "type": "stream",
+          "name": "stdout",
+          "text": "Resultado: safe\nN\u00famero de frames: 4\n\nInvariante obtido:\nAnd(Not(And(Not(t_0_0), Not(t_1_0))),\n    Not(And(c_1_0, Not(t_1_0))),\n    Not(And(t_0_0, t_1_0)),\n    Not(And(c_0_0, t_1_0)))\n\nVerifica\u00e7\u00e3o independente:\ninicializacao: unsat\npreservacao: unsat\nseguranca: unsat\n\nInvariante v\u00e1lido: True\n",
+          "mimetype": "text/plain"
+        }
+      ]
+    },
+    {
+      "id": "Vxnm",
+      "code_hash": "87962b260dc5931f294a903b6d854738",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h4 id=\"teste-3-verificacao-com-interpolantes-e-invariantes\">Teste 3 \u2014 Verifica\u00e7\u00e3o com interpolantes e invariantes</h4>\n<span class=\"paragraph\">Considerando igualmente um sistema com dois processos, executa-se o algoritmo de interpolantes e invariantes.</span>\n<span class=\"paragraph\">Apresenta-se o invariante encontrado e realiza-se a verifica\u00e7\u00e3o independente da f\u00f3rmula e do certificado obtido.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "DnEU",
+      "code_hash": "d78d0fde79eceae85abf680e6e7417d3",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": [
+        {
+          "type": "stream",
+          "name": "stdout",
+          "text": "Resultado: safe\nItera\u00e7\u00f5es: 3\n\nInvariante obtido:\nOr(And(Not(w_1_0),\n       c_1_0,\n       t_1_0,\n       w_0_0,\n       Not(t_0_0),\n       Not(c_0_0)),\n   And(w_1_0,\n       Not(c_1_0),\n       Not(t_1_0),\n       Not(w_0_0),\n       t_0_0,\n       Not(c_0_0)),\n   And(Not(w_1_0),\n       Not(c_1_0),\n       t_1_0,\n       w_0_0,\n       Not(t_0_0),\n       Not(c_0_0)),\n   And(Not(w_1_0),\n       Not(c_1_0),\n       Not(t_1_0),\n       w_0_0,\n       t_0_0,\n       Not(c_0_0)),\n   And(w_1_0,\n       Not(c_1_0),\n       Not(t_1_0),\n       Not(w_0_0),\n       t_0_0,\n       c_0_0),\n   And(Not(w_1_0),\n       Not(c_1_0),\n       t_1_0,\n       Not(w_0_0),\n       Not(t_0_0),\n       Not(c_0_0)),\n   And(Not(w_1_0),\n       c_1_0,\n       t_1_0,\n       Not(w_0_0),\n       Not(t_0_0),\n       Not(c_0_0)),\n   And(w_1_0,\n       Not(c_1_0),\n       Not(t_1_0),\n       w_0_0,\n       t_0_0,\n       Not(c_0_0)),\n   And(w_1_0,\n       Not(c_1_0),\n       t_1_0,\n       w_0_0,\n       Not(t_0_0),\n       Not(c_0_0)),\n   And(w_1_0,\n       Not(c_1_0),\n       t_1_0,\n       Not(w_0_0),\n       Not(t_0_0),\n       Not(c_0_0)),\n   And(Not(w_1_0),\n       Not(c_1_0),\n       Not(t_1_0),\n       Not(w_0_0),\n       t_0_0,\n       c_0_0),\n   And(Not(w_1_0),\n       Not(c_1_0),\n       Not(t_1_0),\n       Not(w_0_0),\n       t_0_0,\n       Not(c_0_0)))\n\nn = 1\nm = 1\n\nVerifica\u00e7\u00e3o do invariante:\ninicializacao: unsat\npreservacao: unsat\nseguranca: unsat\n\nVerifica\u00e7\u00e3o do certificado:\npreservacao: unsat\nRn_implica_S: unsat\nS_disjunto_Um: unsat\ntracos_curtos: unsat\n\nCertificado v\u00e1lido: True\nn=0, m=0 | Passo 2: unsat\nn=0, m=0 | Passo 3: And(Not(c_0_0), Not(c_1_0))\nn=0, m=0 | Passo 4: C n\u00e3o \u00e9 invariante\nn=0, m=0 | Passo 5: Majorante n\u00e3o encontrado\nn=1, m=0 | Passo 2: unsat\nn=1, m=0 | Passo 3: And(Not(c_0_0), Not(c_1_0))\nn=1, m=0 | Passo 4: C n\u00e3o \u00e9 invariante\nn=1, m=0 | Passo 5: Majorante n\u00e3o encontrado\nn=1, m=1 | Passo 2: unsat\nn=1, m=1 | Passo 3: Or(And(Not(c_1_0),\n       t_1_0,\n       Not(t_0_0),\n       Not(w_0_0),\n       Not(c_0_0),\n       Not(w_1_0)),\n   And(Not(c_1_0),\n       Not(t_1_0),\n       t_0_0,\n       w_0_0,\n       Not(c_0_0),\n       Not(w_1_0)),\n   And(Not(c_1_0),\n       Not(t_1_0),\n       t_0_0,\n       Not(w_0_0),\n       Not(c_0_0),\n       w_1_0))\nn=1, m=1 | Passo 4: C n\u00e3o \u00e9 invariante\nn=1, m=1 | Passo 5: Majorante invariante\n",
+          "mimetype": "text/plain"
+        }
+      ]
+    },
+    {
+      "id": "ulZA",
+      "code_hash": "f6cd25f038f04b1d9c1ecf4ca39e0e3a",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h3 id=\"analise-dos-resultados\">An\u00e1lise dos resultados</h3>\n<h4 id=\"pdr\"><strong>PDR</strong></h4>\n<span class=\"paragraph\">O PDR devolveu <code>safe</code> ap\u00f3s a constru\u00e7\u00e3o de quatro frames.</span>\n<span class=\"paragraph\">O invariante obtido pode ser representado pela seguinte f\u00f3rmula:</span>\n<marimo-tex class=\"arithmatex\">||[\nInv=(t_0\\lor t_1)\n\\land(c_1\\rightarrow t_1)\n\\land\\neg(t_0\\land t_1)\n\\land(c_0\\rightarrow\\neg t_1)\n||]</marimo-tex><span class=\"paragraph\">Esta f\u00f3rmula garante que existe exatamente um testemunho e que um processo apenas pode estar na sec\u00e7\u00e3o cr\u00edtica se possuir o testemunho.</span>\n<span class=\"paragraph\">As tr\u00eas condi\u00e7\u00f5es da verifica\u00e7\u00e3o independente devolveram <code>unsat</code>, confirmando que o invariante \u00e9 v\u00e1lido e que o sistema \u00e9 seguro para <marimo-tex class=\"arithmatex\">||(N=2||)</marimo-tex>.</span>\n<span class=\"paragraph\">Verifica-se ainda que o invariante obtido n\u00e3o necessita das vari\u00e1veis que representam os processos \u00e0 espera.</span>\n<h4 id=\"interpolantes-e-invariantes\"><strong>Interpolantes e invariantes</strong></h4>\n<span class=\"paragraph\">O algoritmo devolveu <code>safe</code> ap\u00f3s tr\u00eas itera\u00e7\u00f5es.</span>\n<span class=\"paragraph\">Nas primeiras duas itera\u00e7\u00f5es, foi obtido o interpolante:</span>\n<marimo-tex class=\"arithmatex\">||[\nC = \\neg c_0 \\land \\neg c_1\n||]</marimo-tex><span class=\"paragraph\">Este interpolante n\u00e3o \u00e9 indutivo, pois um processo\npode entrar na sec\u00e7\u00e3o cr\u00edtica.</span>\n<span class=\"paragraph\">Na terceira itera\u00e7\u00e3o, para <marimo-tex class=\"arithmatex\">||(n=1||)</marimo-tex> e <marimo-tex class=\"arithmatex\">||(m=1||)</marimo-tex>, a fun\u00e7\u00e3o\n<code>majorante</code> conseguiu encontrar uma f\u00f3rmula indutiva.</span>\n<span class=\"paragraph\">Todas as condi\u00e7\u00f5es da verifica\u00e7\u00e3o independente do\ninvariante e do certificado devolveram <code>unsat</code>,\nconfirmando a validade da prova de seguran\u00e7a para <marimo-tex class=\"arithmatex\">||(N=2||)</marimo-tex>.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "ecfG",
+      "code_hash": "e9778935e4820599a50756b84de1249a",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h3 id=\"conclusao\">Conclus\u00e3o</h3>\n<span class=\"paragraph\">Ambos os algoritmos conseguiram demonstrar a seguran\u00e7a\ndo sistema para <marimo-tex class=\"arithmatex\">||(N=2||)</marimo-tex>, tendo sido verificada\nindependentemente a validade dos invariantes obtidos.</span>\n<span class=\"paragraph\">Embora os invariantes encontrados sejam diferentes,\nambos s\u00e3o suficientes para garantir a exclus\u00e3o m\u00fatua.</span>\n<span class=\"paragraph\">Desta forma, foi poss\u00edvel ultrapassar as limita\u00e7\u00f5es\nda k-indu\u00e7\u00e3o observadas na al\u00ednea anterior atrav\u00e9s\nda descoberta autom\u00e1tica de invariantes indutivos.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Pvdt",
+      "code_hash": "55a1d12e61044d84b2791dc9f110dbfc",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"alinea-4-variante-insegura-e-bmc\">Al\u00ednea 4 \u2014 Variante insegura e BMC</h2>\n<span class=\"paragraph\">Nesta al\u00ednea pretende-se verificar se os algoritmos da al\u00ednea anterior conseguem detetar a inseguran\u00e7a do sistema ap\u00f3s uma altera\u00e7\u00e3o da sua rela\u00e7\u00e3o de transi\u00e7\u00e3o.</span>\n<h3 id=\"variante-insegura\">Variante insegura</h3>\n<span class=\"paragraph\">Foi acrescentada ao SFOTS a transi\u00e7\u00e3o <code>regenerar</code>, que permite a um processo \u00e0 espera e sem testemunho criar um novo testemunho.</span>\n<span class=\"paragraph\">A condi\u00e7\u00e3o necess\u00e1ria para executar esta transi\u00e7\u00e3o \u00e9:</span>\n<marimo-tex class=\"arithmatex\">||[\nw_i\\land\\neg t_i\n||]</marimo-tex><span class=\"paragraph\">A transi\u00e7\u00e3o atribui o valor verdadeiro a <marimo-tex class=\"arithmatex\">||(t_i||)</marimo-tex>, mantendo as restantes vari\u00e1veis inalteradas.</span>\n<span class=\"paragraph\">Para reutilizar a implementa\u00e7\u00e3o do SFOTS, foi acrescentado o argumento booleano <code>variante</code> \u00e0 rela\u00e7\u00e3o de transi\u00e7\u00e3o, permitindo ativar ou desativar esta a\u00e7\u00e3o.</span>\n<span class=\"paragraph\">A regenera\u00e7\u00e3o do testemunho permite que existam v\u00e1rios testemunhos simultaneamente no sistema, comprometendo a exclus\u00e3o m\u00fatua.</span>\n<h3 id=\"bounded-model-checking\">Bounded Model Checking</h3>\n<span class=\"paragraph\">Para obter um contraexemplo concreto, foi implementado o algoritmo BMC no ficheiro <code>bmc.py</code>.</span>\n<span class=\"paragraph\">Este algoritmo procura uma execu\u00e7\u00e3o que comece no estado inicial e termine num estado de erro.</span>\n<span class=\"paragraph\">Para cada valor de <marimo-tex class=\"arithmatex\">||(k||)</marimo-tex>, verifica-se a satisfabilidade da f\u00f3rmula:</span>\n<marimo-tex class=\"arithmatex\">||[\nI(s_0)\\land\n\\bigwedge_{i=0}^{k-1}T(s_i,s_{i+1})\n\\land E(s_k)\n||]</marimo-tex><span class=\"paragraph\">A procura \u00e9 realizada para valores crescentes de <marimo-tex class=\"arithmatex\">||(k||)</marimo-tex>, desde zero at\u00e9 ao limite definido.</span>\n<span class=\"paragraph\">Caso seja encontrado um resultado <code>sat</code>, \u00e9 devolvido o menor tra\u00e7o de erro encontrado.</span>\n<span class=\"paragraph\">Para apresentar esse tra\u00e7o, reutiliza-se a fun\u00e7\u00e3o <code>apresenta_traco</code> da al\u00ednea 2, ativando o argumento <code>variante</code>.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "ZBYS",
+      "code_hash": "eb971afbea65ee8663fa92ad3a26abb1",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h3 id=\"testes\">Testes</h3>\n<h4 id=\"teste-1-verificacao-da-variante-insegura\">Teste 1 \u2014 Verifica\u00e7\u00e3o da variante insegura</h4>\n<span class=\"paragraph\">Considera-se um sistema com dois processos, permitindo a regenera\u00e7\u00e3o do testemunho.</span>\n<span class=\"paragraph\">Executam-se o PDR e o algoritmo de interpolantes e invariantes, esperando-se que ambos detetem a inseguran\u00e7a do sistema.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "aLJB",
+      "code_hash": "b449a3add7f6cc9bbc077032d42cd953",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": [
+        {
+          "type": "stream",
+          "name": "stdout",
+          "text": "PDR: unsafe\nInterpolantes: unsafe\n",
+          "mimetype": "text/plain"
+        }
+      ]
+    },
+    {
+      "id": "nHfw",
+      "code_hash": "b9143c5a1556459257f7b70667892c25",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h4 id=\"teste-2-obtencao-de-um-traco-de-erro\">Teste 2 \u2014 Obten\u00e7\u00e3o de um tra\u00e7o de erro</h4>\n<span class=\"paragraph\">Aplica-se o BMC ao sistema original e \u00e0 sua variante insegura, considerando dois processos e um limite de dez transi\u00e7\u00f5es.</span>\n<span class=\"paragraph\">Pretende-se comparar os resultados e apresentar o tra\u00e7o de erro encontrado na variante insegura.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "xXTn",
+      "code_hash": "0950d00dd125090a46b7f2d6fd85712d",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": [
+        {
+          "type": "stream",
+          "name": "stdout",
+          "text": "Sistema original: unsat\nVariante insegura: sat\n\nN\u00famero de transi\u00e7\u00f5es: 5\n\nEstado 0:\nP0: w=False, c=False, t=True\nP1: w=False, c=False, t=False\nSeguro: True\n\n--- pedir(0) --->\n\nEstado 1:\nP0: w=True, c=False, t=True\nP1: w=False, c=False, t=False\nSeguro: True\n\n--- pedir(1) --->\n\nEstado 2:\nP0: w=True, c=False, t=True\nP1: w=True, c=False, t=False\nSeguro: True\n\n--- regenerar(1) --->\n\nEstado 3:\nP0: w=True, c=False, t=True\nP1: w=True, c=False, t=True\nSeguro: True\n\n--- entrar(1) --->\n\nEstado 4:\nP0: w=True, c=False, t=True\nP1: w=False, c=True, t=True\nSeguro: True\n\n--- entrar(0) --->\n\nEstado 5:\nP0: w=False, c=True, t=True\nP1: w=False, c=True, t=True\nSeguro: False\n",
+          "mimetype": "text/plain"
+        }
+      ]
+    },
+    {
+      "id": "AjVT",
+      "code_hash": "683e1ef22e1560c05767104061c9baa3",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h3 id=\"analise-dos-resultados\">An\u00e1lise dos resultados</h3>\n<span class=\"paragraph\">No sistema original, o BMC n\u00e3o encontra nenhum estado de erro acess\u00edvel at\u00e9 ao limite de dez transi\u00e7\u00f5es.</span>\n<span class=\"paragraph\">Na variante insegura, \u00e9 encontrado um tra\u00e7o de erro com cinco transi\u00e7\u00f5es.</span>\n<span class=\"paragraph\">Ao longo desse tra\u00e7o, um processo regenera um testemunho enquanto o testemunho original ainda existe. Desta forma, dois processos passam a possuir autoriza\u00e7\u00e3o para entrar na sec\u00e7\u00e3o cr\u00edtica.</span>\n<span class=\"paragraph\">O \u00faltimo estado viola a propriedade de seguran\u00e7a, uma vez que ambos os processos se encontram simultaneamente na sec\u00e7\u00e3o cr\u00edtica.</span>\n<span class=\"paragraph\">Ao contr\u00e1rio do contraexemplo obtido no passo indutivo da al\u00ednea 2, este tra\u00e7o come\u00e7a no estado inicial do SFOTS, demonstrando que o erro \u00e9 efetivamente acess\u00edvel.</span>\n<h3 id=\"conclusao\">Conclus\u00e3o</h3>\n<span class=\"paragraph\">A regenera\u00e7\u00e3o do testemunho torna o sistema inseguro, pois deixa de estar garantida a exist\u00eancia de um \u00fanico testemunho.</span>\n<span class=\"paragraph\">O tra\u00e7o obtido atrav\u00e9s do BMC demonstra a viola\u00e7\u00e3o da exclus\u00e3o m\u00fatua.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "pHFh",
+      "code_hash": "3b72f7cfa5a1f6f17e83a097a2d615fd",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"alinea-5-comparacao-do-desempenho-dos-algoritmos\">Al\u00ednea 5 \u2014 Compara\u00e7\u00e3o do desempenho dos algoritmos</h2>\n<span class=\"paragraph\">Nesta al\u00ednea pretende-se comparar o desempenho do PDR, do algoritmo de interpolantes e invariantes e do Spacer, considerando um n\u00famero crescente de processos.</span>\n<h3 id=\"spacer\">Spacer</h3>\n<span class=\"paragraph\">Para al\u00e9m dos algoritmos implementados na al\u00ednea 3, foi acrescentada a verifica\u00e7\u00e3o direta da seguran\u00e7a atrav\u00e9s do Spacer, utilizando o solver <code>z3.SolverFor(\"HORN\")</code>.</span>\n<span class=\"paragraph\">Para tal, declara-se um predicado desconhecido <marimo-tex class=\"arithmatex\">||(R||)</marimo-tex>, que representa uma aproxima\u00e7\u00e3o dos estados acess\u00edveis do sistema.</span>\n<span class=\"paragraph\">S\u00e3o definidas tr\u00eas CHCs:</span>\n<span class=\"paragraph\"><strong>Inicializa\u00e7\u00e3o:</strong></span>\n<marimo-tex class=\"arithmatex\">||[\nI(s)\\Rightarrow R(s)\n||]</marimo-tex><span class=\"paragraph\"><strong>Preserva\u00e7\u00e3o:</strong></span>\n<marimo-tex class=\"arithmatex\">||[\nR(s)\\land T(s,p)\\Rightarrow R(p)\n||]</marimo-tex><span class=\"paragraph\"><strong>Seguran\u00e7a:</strong></span>\n<marimo-tex class=\"arithmatex\">||[\nR(s)\\land E(s)\\Rightarrow\\bot\n||]</marimo-tex><span class=\"paragraph\">Caso o solver devolva <code>sat</code>, \u00e9 poss\u00edvel extrair um invariante que demonstra a seguran\u00e7a do sistema.</span>\n<h3 id=\"metricas-de-comparacao\">M\u00e9tricas de compara\u00e7\u00e3o</h3>\n<span class=\"paragraph\">Para comparar os tr\u00eas algoritmos, foram consideradas as seguintes m\u00e9tricas:</span>\n<ul>\n<li><strong>Tempo de execu\u00e7\u00e3o:</strong> medido em segundos atrav\u00e9s da fun\u00e7\u00e3o <code>time.perf_counter()</code>.</li>\n<li><strong>N\u00famero de itera\u00e7\u00f5es:</strong> indicador do progresso de cada algoritmo.</li>\n<li><strong>Dimens\u00e3o do invariante:</strong> n\u00famero de n\u00f3s da \u00e1rvore sint\u00e1tica da f\u00f3rmula obtida, ap\u00f3s simplifica\u00e7\u00e3o.</li>\n</ul>\n<span class=\"paragraph\">Uma vez que os algoritmos possuem diferentes mecanismos de funcionamento, foram utilizados os seguintes indicadores de itera\u00e7\u00e3o:</span>\n<table>\n<thead>\n<tr>\n<th>Algoritmo</th>\n<th>Indicador</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>PDR</td>\n<td>N\u00famero de frames criados.</td>\n</tr>\n<tr>\n<td>Interpolantes e invariantes</td>\n<td>N\u00famero de itera\u00e7\u00f5es do ciclo principal.</td>\n</tr>\n<tr>\n<td>Spacer</td>\n<td>N\u00famero de consultas internas do solver.</td>\n</tr>\n</tbody>\n</table>\n<span class=\"paragraph\">Estes indicadores permitem analisar a evolu\u00e7\u00e3o de cada algoritmo, mas n\u00e3o representam necessariamente a mesma quantidade de trabalho computacional.</span>\n<span class=\"paragraph\">A fun\u00e7\u00e3o <code>dimensao_invariante</code> calcula recursivamente o n\u00famero de n\u00f3s da f\u00f3rmula:</span>\n<marimo-tex class=\"arithmatex\">||[\ndim(F)=1+\\sum_{f\\in filhos(F)}dim(f)\n||]</marimo-tex><span class=\"paragraph\">A fun\u00e7\u00e3o <code>comparacao</code> permite executar os tr\u00eas algoritmos e reunir os resultados numa estrutura comum.</span>\n<span class=\"paragraph\">A implementa\u00e7\u00e3o encontra-se no ficheiro <code>comparacao.py</code>.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "NCOB",
+      "code_hash": "171d156af360580b375413f2b4e1a289",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h3 id=\"testes\">Testes</h3>\n<span class=\"paragraph\">Inicialmente, pretendia-se realizar a compara\u00e7\u00e3o para\n<marimo-tex class=\"arithmatex\">||(N \\in \\{2,3,4,5,6\\}||)</marimo-tex>.</span>\n<span class=\"paragraph\">No entanto, devido \u00e0s dificuldades encontradas na\nexecu\u00e7\u00e3o do algoritmo de interpolantes e invariantes,\na compara\u00e7\u00e3o completa foi limitada a:</span>\n<marimo-tex class=\"arithmatex\">||[\nN \\in \\{2,3\\}\n||]</marimo-tex></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "TXez",
+      "code_hash": "da3d616ec1013209fed062f8a65fdea8",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><table>\n<thead>\n<tr>\n<th>N</th>\n<th>Algoritmo</th>\n<th>Resultado</th>\n<th>Tempo (s)</th>\n<th>Itera\u00e7\u00f5es</th>\n<th>Dimens\u00e3o</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>2</td>\n<td>PDR</td>\n<td>safe</td>\n<td>0.154351</td>\n<td>4</td>\n<td>20</td>\n</tr>\n<tr>\n<td>2</td>\n<td>Interpolantes</td>\n<td>safe</td>\n<td>0.972457</td>\n<td>3</td>\n<td>131</td>\n</tr>\n<tr>\n<td>2</td>\n<td>Spacer</td>\n<td>safe</td>\n<td>0.062324</td>\n<td>28</td>\n<td>23</td>\n</tr>\n<tr>\n<td>3</td>\n<td>PDR</td>\n<td>safe</td>\n<td>0.759469</td>\n<td>6</td>\n<td>49</td>\n</tr>\n<tr>\n<td>3</td>\n<td>Interpolantes</td>\n<td>safe</td>\n<td>7.706320</td>\n<td>4</td>\n<td>589</td>\n</tr>\n<tr>\n<td>3</td>\n<td>Spacer</td>\n<td>safe</td>\n<td>0.081339</td>\n<td>44</td>\n<td>61</td>\n</tr>\n</tbody>\n</table></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "dNNg",
+      "code_hash": "278c75ab1cfac09c16110eaee39cdfe2",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": [
+        {
+          "type": "stream",
+          "name": "stdout",
+          "text": "Resultado: safe\n\nInvariante:\nAnd(Or(Not(t_1_0), Not(c_0_0), c_1_0),\n    Or(Not(c_1_0), Not(c_0_0)),\n    Or(c_0_0, Not(t_0_0), Not(t_1_0)),\n    Or(Not(c_1_0), Not(t_0_0)))\n\nVerifica\u00e7\u00e3o independente:\ninicializacao: unsat\npreservacao: unsat\nseguranca: unsat\n",
+          "mimetype": "text/plain"
+        }
+      ]
+    },
+    {
+      "id": "yCnT",
+      "code_hash": "3a636d0206a3a42346ee028537c4e894",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h3 id=\"analise-dos-resultados\">An\u00e1lise dos resultados</h3>\n<span class=\"paragraph\">O aumento do n\u00famero de processos implica um aumento do n\u00famero de vari\u00e1veis booleanas e, consequentemente, do espa\u00e7o de estados do sistema.</span>\n<span class=\"paragraph\">Como cada processo possui tr\u00eas vari\u00e1veis booleanas, existem <marimo-tex class=\"arithmatex\">||(2^{3N}||)</marimo-tex> combina\u00e7\u00f5es poss\u00edveis de valores, embora nem todas correspondam a estados acess\u00edveis.</span>\n<span class=\"paragraph\">Para <marimo-tex class=\"arithmatex\">||(N=2||)</marimo-tex> e <marimo-tex class=\"arithmatex\">||(N=3||)</marimo-tex>, os tr\u00eas algoritmos conseguiram demonstrar a seguran\u00e7a do sistema.</span>\n<span class=\"paragraph\">Relativamente ao tempo de execu\u00e7\u00e3o, o Spacer foi o algoritmo mais r\u00e1pido, seguido do PDR e do algoritmo de interpolantes e invariantes.</span>\n<span class=\"paragraph\">Quanto \u00e0 dimens\u00e3o dos invariantes, o PDR obteve as f\u00f3rmulas de menor dimens\u00e3o, enquanto o algoritmo de interpolantes e invariantes obteve as de maior dimens\u00e3o.</span>\n<span class=\"paragraph\">Com o aumento de <marimo-tex class=\"arithmatex\">||(N=2||)</marimo-tex> para <marimo-tex class=\"arithmatex\">||(N=3||)</marimo-tex>, observou-se um aumento do tempo de execu\u00e7\u00e3o e da dimens\u00e3o dos invariantes nos tr\u00eas algoritmos. Este aumento foi particularmente significativo no algoritmo de interpolantes e invariantes, cujo tempo de execu\u00e7\u00e3o passou de aproximadamente 0,95 para 7,65 segundos.</span>\n<span class=\"paragraph\">No entanto, a partir de <marimo-tex class=\"arithmatex\">||(N=4||)</marimo-tex>, o algoritmo de interpolantes e invariantes apresentou um tempo de execu\u00e7\u00e3o demasiado elevado, impedindo a obten\u00e7\u00e3o dos resultados.</span>\n<span class=\"paragraph\">Foram realizadas v\u00e1rias tentativas de resolu\u00e7\u00e3o, atrav\u00e9s da simplifica\u00e7\u00e3o das f\u00f3rmulas, da redu\u00e7\u00e3o do n\u00famero de itera\u00e7\u00f5es e da introdu\u00e7\u00e3o de limites de tempo nas consultas ao solver. Contudo, n\u00e3o foi poss\u00edvel resolver o problema nem identificar a sua causa exata.</span>\n<span class=\"paragraph\">Relativamente ao invariante obtido pelo Spacer para <marimo-tex class=\"arithmatex\">||(N=2||)</marimo-tex>, a verifica\u00e7\u00e3o independente devolveu <code>unsat</code> nas tr\u00eas condi\u00e7\u00f5es de inicializa\u00e7\u00e3o, preserva\u00e7\u00e3o e seguran\u00e7a, confirmando a sua validade.</span>\n<span class=\"paragraph\">Importa ainda referir que o n\u00famero de itera\u00e7\u00f5es n\u00e3o \u00e9 diretamente compar\u00e1vel entre os tr\u00eas algoritmos, uma vez que representa m\u00e9tricas diferentes em cada implementa\u00e7\u00e3o.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "wlCL",
+      "code_hash": "f009808126cd819970eea226b93e6dfd",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h3 id=\"conclusao\">Conclus\u00e3o</h3>\n<span class=\"paragraph\">Foi poss\u00edvel realizar a compara\u00e7\u00e3o dos tr\u00eas algoritmos para sistemas com dois e tr\u00eas processos.</span>\n<span class=\"paragraph\">Contudo, devido \u00e0s dificuldades encontradas na execu\u00e7\u00e3o do algoritmo de interpolantes e invariantes para <marimo-tex class=\"arithmatex\">||(N \\geq 4||)</marimo-tex>, n\u00e3o foi poss\u00edvel alargar a compara\u00e7\u00e3o a sistemas de maior dimens\u00e3o.</span>\n<span class=\"paragraph\">Assim, a compara\u00e7\u00e3o foi realizada parcialmente, n\u00e3o sendo poss\u00edvel retirar conclus\u00f5es mais abrangentes sobre o desempenho dos tr\u00eas algoritmos.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "CewS",
+      "code_hash": "f5d5d20f8df16b86052cc88aa10b80b3",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"uso-de-ferramentas-llm\"><strong>Uso de ferramentas LLM</strong></h2>\n<span class=\"paragraph\">Durante a realiza\u00e7\u00e3o do Exerc\u00edcio 1 do Trabalho Pr\u00e1tico 3, foi utilizada a ferramenta ChatGPT como apoio \u00e0 compreens\u00e3o do enunciado, ao desenvolvimento e revis\u00e3o do c\u00f3digo e \u00e0 interpreta\u00e7\u00e3o dos resultados.</span>\n<span class=\"paragraph\">O apoio recebido incidiu nos seguintes aspetos:</span>\n<ul>\n<li><strong>Al\u00ednea 1 \u2014 SFOTS:</strong> esclarecimento do funcionamento das transi\u00e7\u00f5es, nomeadamente das suas guardas, atualiza\u00e7\u00f5es e condi\u00e7\u00f5es de perman\u00eancia. Revis\u00e3o das fun\u00e7\u00f5es desenvolvidas e apoio na constru\u00e7\u00e3o da rela\u00e7\u00e3o de transi\u00e7\u00e3o e dos testes de valida\u00e7\u00e3o do modelo.</li>\n<li><strong>Al\u00ednea 2 \u2014 k-indu\u00e7\u00e3o:</strong> revis\u00e3o da fun\u00e7\u00e3o adaptada do TP2, esclarecimento do passo indutivo e implementa\u00e7\u00e3o da restri\u00e7\u00e3o de tra\u00e7os simples. Apoio na apresenta\u00e7\u00e3o dos contraexemplos, na elabora\u00e7\u00e3o dos testes e na justifica\u00e7\u00e3o da inacessibilidade dos estados encontrados.</li>\n<li><strong>Al\u00ednea 3 \u2014 PDR e interpolantes:</strong> esclarecimento dos conceitos de PDR, interpolantes, invariantes e CHCs. Apoio na adapta\u00e7\u00e3o das implementa\u00e7\u00f5es disponibilizadas pelo docente ao SFOTS proposicional, na extra\u00e7\u00e3o dos invariantes e na sua verifica\u00e7\u00e3o independente.</li>\n<li><strong>Al\u00ednea 4 \u2014 Variante insegura e BMC:</strong> apoio na implementa\u00e7\u00e3o da transi\u00e7\u00e3o de regenera\u00e7\u00e3o do testemunho e na adapta\u00e7\u00e3o da rela\u00e7\u00e3o de transi\u00e7\u00e3o. Orienta\u00e7\u00e3o e revis\u00e3o da implementa\u00e7\u00e3o do BMC, elabora\u00e7\u00e3o dos testes e adapta\u00e7\u00e3o da apresenta\u00e7\u00e3o dos tra\u00e7os de erro.</li>\n<li><strong>Al\u00ednea 5 \u2014 Compara\u00e7\u00e3o de desempenho:</strong> esclarecimento da aplica\u00e7\u00e3o direta do Spacer atrav\u00e9s de CHCs, apoio na uniformiza\u00e7\u00e3o dos resultados dos tr\u00eas algoritmos, na recolha das m\u00e9tricas de desempenho e no c\u00e1lculo da dimens\u00e3o dos invariantes.</li>\n</ul>\n<span class=\"paragraph\">A ferramenta foi tamb\u00e9m utilizada para esclarecer d\u00favidas sobre os resultados obtidos e elabora\u00e7\u00e3o dos testes.</span>\n<span class=\"paragraph\">A conversa utilizada durante a realiza\u00e7\u00e3o do trabalho pode ser consultada no seguinte link:\n<a href=\"https://chatgpt.com/share/6b188437-901c-83eb-b937-91de53472d17\" rel=\"noopener noreferrer\" target=\"_blank\">https://chatgpt.com/share/6b188437-901c-83eb-b937-91de53472d17</a></span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "wAgl",
+      "code_hash": "e63d8a1623af282673b673e90cb7486c",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h1 id=\"conclusao\">Conclus\u00e3o</h1>\n<span class=\"paragraph\">Neste exerc\u00edcio foram estudadas diferentes t\u00e9cnicas de verifica\u00e7\u00e3o formal aplicadas a um sistema de exclus\u00e3o m\u00fatua num anel com testemunho.</span>\n<span class=\"paragraph\">A aplica\u00e7\u00e3o da k-indu\u00e7\u00e3o permitiu compreender as limita\u00e7\u00f5es desta t\u00e9cnica, nomeadamente a considera\u00e7\u00e3o de estados inacess\u00edveis no passo indutivo.</span>\n<span class=\"paragraph\">A utiliza\u00e7\u00e3o do PDR e do algoritmo de interpolantes e invariantes permitiu demonstrar a seguran\u00e7a do sistema original para dois processos, tendo sido confirmada independentemente a validade dos invariantes obtidos.</span>\n<span class=\"paragraph\">Ambos os algoritmos conseguiram tamb\u00e9m detetar a inseguran\u00e7a da variante do sistema, sendo esta confirmada pelo tra\u00e7o de erro obtido atrav\u00e9s do BMC.</span>\n<span class=\"paragraph\">Por fim, foi poss\u00edvel comparar o desempenho dos tr\u00eas algoritmos para sistemas com dois e tr\u00eas processos. Contudo, n\u00e3o foi poss\u00edvel completar a compara\u00e7\u00e3o para sistemas de maior dimens\u00e3o devido \u00e0s dificuldades encontradas na execu\u00e7\u00e3o do algoritmo de interpolantes e invariantes, cuja causa exata n\u00e3o foi identificada.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    }
+  ]
+}
